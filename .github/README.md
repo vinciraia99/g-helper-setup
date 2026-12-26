@@ -1,0 +1,41 @@
+# G-Helper Setup
+
+[![Setup](https://github.com/vinciraia99/g-helper-setup/actions/workflows/setup.yml/badge.svg)](https://github.com/vinciraia99/g-helper-setup/actions/workflows/setup.yml)
+
+Italiano · [English](README.en.md)
+
+> [!IMPORTANT]
+> **Questo è un fork non ufficiale di [seerge/g-helper](https://github.com/seerge/g-helper), che aggiunge un setup di
+> installazione.** G-Helper è opera di [seerge](https://github.com/seerge), che non è coinvolto in questa versione. Il
+> programma non è modificato: il setup contiene l'exe originale, con la firma digitale dell'autore. I problemi del setup
+> vanno segnalati [qui](https://github.com/vinciraia99/g-helper-setup/issues), quelli del programma nel
+> [progetto originale](https://github.com/seerge/g-helper/issues).
+
+G-Helper è un'alternativa leggera ad Armoury Crate per i portatili Asus: modalità di prestazioni, ventole, GPU, schermo,
+limite di carica della batteria e retroilluminazione. È già disponibile in italiano e usa la lingua di Windows. La guida
+completa è nella [documentazione originale](../docs/README.md).
+
+## Installazione
+
+Scarica `GHelper-<versione>-Setup.exe` dalla pagina
+[Releases](https://github.com/vinciraia99/g-helper-setup/releases/latest) ed eseguilo. Il setup:
+
+- installa G-Helper in `C:\Program Files\GHelper`, con il collegamento nel menu Start e il disinstallatore;
+- scarica da Microsoft e installa .NET Desktop Runtime, se manca;
+- chiude G-Helper prima di aggiornarlo.
+
+Il setup non è firmato digitalmente, quindi SmartScreen può chiedere conferma (*Ulteriori informazioni → Esegui
+comunque*). La disinstallazione rimuove anche le attività pianificate di G-Helper, ma non le impostazioni in `%APPDATA%\GHelper`.
+
+## Aggiornamenti
+
+- **Dall'app**: G-Helper controlla da solo le release originali e si aggiorna. Windows può chiedere i diritti di
+  amministratore, perché la cartella è protetta di proposito: G-Helper registra un'attività che avvia il suo exe con i
+  privilegi di sistema, quindi gli altri programmi non devono poterlo sostituire.
+- **Setup**: ogni 6 ore [`setup.yml`](workflows/setup.yml) controlla se l'originale ha una nuova release, verifica la firma
+  dell'exe, prova il setup e lo pubblica. La versione è quella dell'originale con `-itafork`, per esempio `0.291-itafork`.
+
+## Licenza
+
+[GPL-3.0](../LICENSE), come l'originale. Il codice sorgente dell'exe distribuito è nel tag corrispondente di
+[seerge/g-helper](https://github.com/seerge/g-helper/tags). Né il progetto originale né questo fork sono affiliati ad Asus.
