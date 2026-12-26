@@ -21,7 +21,11 @@ Download `GHelper-<version>-Setup.exe` from the
 
 - installs G-Helper in `C:\Program Files\GHelper`, with a Start menu shortcut and an uninstaller;
 - downloads .NET Desktop Runtime from Microsoft and installs it, if it is missing;
-- closes G-Helper before updating it.
+- closes G-Helper before updating it;
+- removes Armoury Crate, if you choose to. The option is off by default: the setup downloads
+  [Asus's official tool](https://www.asus.com/support/faq/1041654/), verifies its signature and opens it at the end. You
+  confirm in its window, then the PC restarts: save your work first. The tool also removes Asus's lighting and fan
+  components, which desktop PCs with an Asus motherboard rely on.
 
 The setup is not code-signed, so SmartScreen may ask for confirmation (*More info → Run anyway*). Uninstalling also removes
 G-Helper's scheduled tasks, but not the settings in `%APPDATA%\GHelper`.

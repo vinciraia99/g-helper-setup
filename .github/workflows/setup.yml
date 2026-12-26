@@ -124,6 +124,22 @@ jobs:
           if (-not (Get-ScheduledTask -TaskName GHelper_altra -ErrorAction SilentlyContinue)) { throw 'Rimossa l''attivita'' di un''altra copia.' }
           Write-Host 'Installazione, .NET, firma e disinstallazione a posto.'
 
+      # Lo strumento di Asus deve aprirsi, ma non viene usato: si controlla che parta e lo si chiude.
+      - name: Prova l'opzione per rimuovere Armoury Crate
+        shell: pwsh
+        run: |
+          $log = "$env:RUNNER_TEMP\armoury.log"
+          $name = 'Armoury Crate Uninstall Tool'
+          $setup = Start-Process "dist\GHelper-$env:VERSION-Setup.exe" -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/TASKS=armoury', "/LOG=$log" -PassThru
+          for ($i = 0; $i -lt 90 -and -not $setup.HasExited -and -not (Get-Process $name -ErrorAction SilentlyContinue); ++$i) { Start-Sleep 1 }
+          $tool = Get-Process $name -ErrorAction SilentlyContinue
+          if (-not $tool) { Get-Content $log; throw 'Lo strumento di Asus non si e'' aperto.' }
+          $tool | Stop-Process -Force
+          if (-not $setup.WaitForExit(30000)) { throw 'Il setup non e'' terminato.' }
+          if ($setup.ExitCode -ne 0) { Get-Content $log; throw "Codice $($setup.ExitCode)." }
+          if (-not (Test-Path "$env:ProgramFiles\GHelper\GHelper.exe")) { throw 'GHelper.exe non e'' stato installato.' }
+          Write-Host 'Strumento di Asus scaricato, verificato e aperto.'
+
       - name: Checksum
         shell: pwsh
         run: |
@@ -158,7 +174,7 @@ jobs:
           cat > note.md <<NOTE
           Setup non ufficiale di [G-Helper](https://github.com/$UPSTREAM) $TAG. Contiene l'exe originale, firmato e non modificato. Novità: [release originale](https://github.com/$UPSTREAM/releases/tag/$TAG).
 
-          - **GHelper-$VERSION-Setup.exe**: installa G-Helper e, se manca, .NET Desktop Runtime.
+          - **GHelper-$VERSION-Setup.exe**: installa G-Helper e, se manca, .NET Desktop Runtime. Se lo scegli, rimuove anche Armoury Crate con lo strumento ufficiale di Asus.
           - SHA256SUMS.txt: checksum del setup.
 
           Il setup non è firmato digitalmente, quindi SmartScreen può chiedere conferma. Codice sorgente (GPL-3.0): [$TAG](https://github.com/$UPSTREAM/tree/$TAG).
@@ -172,7 +188,7 @@ jobs:
             echo "::warning::Codice non allineato all'originale: usa Sync fork su GitHub."
 
   report:
-    if: failure()
+    if: failure() && github.ref == 'refs/heads/main'
     needs: [check, build, release]
     runs-on: ubuntu-latest
     permissions:

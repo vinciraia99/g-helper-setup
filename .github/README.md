@@ -22,7 +22,11 @@ Scarica `GHelper-<versione>-Setup.exe` dalla pagina
 
 - installa G-Helper in `C:\Program Files\GHelper`, con il collegamento nel menu Start e il disinstallatore;
 - scarica da Microsoft e installa .NET Desktop Runtime, se manca;
-- chiude G-Helper prima di aggiornarlo.
+- chiude G-Helper prima di aggiornarlo;
+- se lo scegli, rimuove Armoury Crate. L'opzione è disattivata di base: il setup scarica lo
+  [strumento ufficiale di Asus](https://www.asus.com/support/faq/1041654/), ne verifica la firma e lo apre alla fine. Sei tu a
+  confermare nella sua finestra, poi il PC si riavvia: salva prima il lavoro. Lo strumento rimuove anche i componenti di
+  Asus per luci e ventole, che servono sui PC fissi con scheda madre Asus.
 
 Il setup non è firmato digitalmente, quindi SmartScreen può chiedere conferma (*Ulteriori informazioni → Esegui
 comunque*). La disinstallazione rimuove anche le attività pianificate di G-Helper, ma non le impostazioni in `%APPDATA%\GHelper`.

@@ -20,6 +20,8 @@ VersionInfoTextVersion={#AppVersion}
 PrivilegesRequired=admin
 DefaultDirName={autopf}\GHelper
 DisableProgramGroupPage=yes
+; Le opzioni non si ricordano: la rimozione di Armoury Crate non deve riproporsi gia' attiva a ogni aggiornamento.
+UsePreviousTasks=no
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
@@ -42,8 +44,16 @@ en.DotNet=Installing .NET Desktop Runtime {#DotNetMajor}...
 it.DotNetFailed=Non è stato possibile installare .NET Desktop Runtime {#DotNetMajor}, necessario a G-Helper.%n%nPuoi installarlo da https://dotnet.microsoft.com/download/dotnet/{#DotNetMajor}.0%n%n%1
 en.DotNetFailed=.NET Desktop Runtime {#DotNetMajor}, which G-Helper needs, could not be installed.%n%nYou can get it from https://dotnet.microsoft.com/download/dotnet/{#DotNetMajor}.0%n%n%1
 
+it.ArmouryGroup=Armoury Crate:
+en.ArmouryGroup=Armoury Crate:
+it.Armoury=Rimuovi Armoury Crate con lo strumento ufficiale di Asus (si apre alla fine e riavvia il PC)
+en.Armoury=Remove Armoury Crate with Asus's official tool (opens at the end and restarts the PC)
+it.ArmouryFailed=G-Helper è installato, ma non è stato possibile scaricare o verificare lo strumento di Asus per rimuovere Armoury Crate.%n%nPuoi scaricarlo da https://www.asus.com/support/faq/1041654/
+en.ArmouryFailed=G-Helper is installed, but Asus's tool to remove Armoury Crate could not be downloaded or verified.%n%nYou can get it from https://www.asus.com/support/faq/1041654/
+
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "armoury"; Description: "{cm:Armoury}"; GroupDescription: "{cm:ArmouryGroup}"; Flags: unchecked
 
 [Files]
 Source: "..\dist\GHelper.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -61,12 +71,20 @@ Filename: "{app}\GHelper.exe"; Description: "{cm:LaunchProgram,G-Helper}"; Flags
 Type: files; Name: "{app}\GHelper.zip"
 
 [Code]
-procedure RunPowerShell(Command: String);
+const
+  ArmouryUrl = 'https://dlcdnets.asus.com/pub/ASUS/mb/14Utilities/Armoury_Crate_Uninstall_Tool.zip';
+  ArmouryExe = 'Armoury Crate Uninstall Tool.exe';
+
 var
-  Code: Integer;
+  ArmouryReady: Boolean;
+
+{ Solo i moduli di sistema: se il setup parte da PowerShell 7 erediterebbe i suoi, incompatibili. }
+function RunPowerShell(Command: String): Integer;
 begin
-  Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), '-NoProfile -ExecutionPolicy Bypass -Command "' + Command + '"',
-       '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Command := '$env:PSModulePath = $PSHOME + ''\Modules''; ' + Command;
+  if not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), '-NoProfile -ExecutionPolicy Bypass -Command "' + Command + '"',
+              '', SW_HIDE, ewWaitUntilTerminated, Result) then
+    Result := -1;
 end;
 
 { Chiede a G-Helper di uscire con il suo evento (app\Helpers\ProcessHelper.cs) e aspetta al massimo 5 secondi. }
@@ -117,6 +135,50 @@ begin
   StopGHelper;
   if DotNetMissing then
     InstallDotNet;
+end;
+
+{ Scarica lo strumento di Asus nella cartella temporanea del setup, dove scrivono solo gli amministratori, e lo accetta solo se tutti i suoi
+  programmi hanno la firma valida di ASUSTeK. }
+function PrepareArmouryTool: Boolean;
+var
+  Tmp: String;
+  Code: Integer;
+begin
+  Result := False;
+  try
+    DownloadTemporaryFile(ArmouryUrl, 'armoury.zip', '', nil);
+  except
+    Log('Armoury Crate: ' + GetExceptionMessage);
+    Exit;
+  end;
+  Tmp := ExpandConstant('{tmp}');
+  StringChangeEx(Tmp, '''', '''''', True);
+  Code := RunPowerShell('$ErrorActionPreference = ''Stop''; try { Set-Location -LiteralPath ''' + Tmp + '''; ' +
+    'Expand-Archive armoury.zip armoury-zip; ' +
+    '$files = @(Get-ChildItem armoury-zip -Recurse -File | Where-Object { $_.Extension -in ''.exe'', ''.dll'' }); ' +
+    'foreach ($file in $files) { $s = Get-AuthenticodeSignature -LiteralPath $file.FullName; ' +
+    'if ($s.Status -ne ''Valid'' -or $s.SignerCertificate.Subject -notlike ''CN=ASUSTeK COMPUTER INC.,*'') { exit 2 } }; ' +
+    '$exe = @($files | Where-Object Name -eq ''' + ArmouryExe + '''); if ($exe.Count -ne 1) { exit 3 }; ' +
+    'Move-Item -LiteralPath $exe[0].DirectoryName armoury; exit 0 } catch { exit 1 }');
+  Result := Code = 0;
+  if Result then
+    Log('Armoury Crate: strumento scaricato e firma verificata')
+  else
+    Log('Armoury Crate: strumento non valido, codice ' + IntToStr(Code));
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Code: Integer;
+begin
+  if (CurStep = ssPostInstall) and WizardIsTaskSelected('armoury') then begin
+    ArmouryReady := PrepareArmouryTool;
+    if not ArmouryReady then
+      SuppressibleMsgBox(CustomMessage('ArmouryFailed'), mbError, MB_OK, IDOK);
+  end;
+  { Dopo la pagina finale, perche' lo strumento riavvia il PC. La conferma la da' l'utente nella sua finestra. }
+  if (CurStep = ssDone) and ArmouryReady then
+    Exec(ExpandConstant('{tmp}\armoury\') + ArmouryExe, '', ExpandConstant('{tmp}\armoury'), SW_SHOW, ewWaitUntilTerminated, Code);
 end;
 
 { Le attivita' pianificate di G-Helper (app\Helpers\Startup.cs) vanno tolte, ma solo se avviano questa copia. }
