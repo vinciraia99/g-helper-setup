@@ -17,18 +17,33 @@ limit and backlight. The full guide is in the [original documentation](../docs/R
 ## Installation
 
 Download `GHelper-<version>-Setup.exe` from the
-[Releases](https://github.com/vinciraia99/g-helper-setup/releases/latest) page and run it. The setup:
+[Releases](https://github.com/vinciraia99/g-helper-setup/releases/latest) page and run it. The setup is available in
+**English and Italian**: you choose the language when it starts. It is not code-signed, so SmartScreen may ask for
+confirmation (*More info → Run anyway*).
 
-- installs G-Helper in `C:\Program Files\GHelper`, with a Start menu shortcut and an uninstaller;
-- downloads .NET Desktop Runtime from Microsoft and installs it, if it is missing;
-- closes G-Helper before updating it;
-- removes Armoury Crate, if you choose to. The option is off by default: the setup downloads
-  [Asus's official tool](https://www.asus.com/support/faq/1041654/), verifies its signature and opens it at the end. You
-  confirm in its window, then the PC restarts: save your work first. The tool also removes Asus's lighting and fan
-  components, which desktop PCs with an Asus motherboard rely on.
+<p>
+  <img src="images/setup-options-en.png" width="49%" alt="Setup: options for the desktop shortcut and for removing Armoury Crate">
+  <img src="images/setup-done-en.png" width="49%" alt="Setup: installation completed, with the option to launch G-Helper">
+</p>
 
-The setup is not code-signed, so SmartScreen may ask for confirmation (*More info → Run anyway*). Uninstalling also removes
-G-Helper's scheduled tasks, but not the settings in `%APPDATA%\GHelper`.
+### What the setup does
+
+- Closes G-Helper, if it is running.
+- Downloads .NET Desktop Runtime from Microsoft and installs it, if it is missing.
+- Installs G-Helper in `C:\Program Files\GHelper` (you can change the folder), with a Start menu shortcut and an uninstaller.
+- **Optional**: creates a desktop shortcut.
+- **Optional**: removes Armoury Crate, as explained below.
+
+Uninstalling removes the program and its scheduled tasks, but not the settings in `%APPDATA%\GHelper`.
+
+### Removing Armoury Crate
+
+The option is off by default. If you select it, the setup downloads
+[Asus's official tool](https://www.asus.com/support/faq/1041654/), verifies its digital signature and opens it at the end.
+You confirm in its window, then the PC restarts: save your work first.
+
+> [!WARNING]
+> The tool also removes Asus's lighting and fan components, which desktop PCs with an Asus motherboard rely on.
 
 ## Updates
 

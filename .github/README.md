@@ -18,18 +18,34 @@ completa è nella [documentazione originale](../docs/README.md).
 ## Installazione
 
 Scarica `GHelper-<versione>-Setup.exe` dalla pagina
-[Releases](https://github.com/vinciraia99/g-helper-setup/releases/latest) ed eseguilo. Il setup:
+[Releases](https://github.com/vinciraia99/g-helper-setup/releases/latest) ed eseguilo. Il setup è in **italiano e inglese**:
+la lingua si sceglie all'avvio. Non è firmato digitalmente, quindi SmartScreen può chiedere conferma (*Ulteriori
+informazioni → Esegui comunque*).
 
-- installa G-Helper in `C:\Program Files\GHelper`, con il collegamento nel menu Start e il disinstallatore;
-- scarica da Microsoft e installa .NET Desktop Runtime, se manca;
-- chiude G-Helper prima di aggiornarlo;
-- se lo scegli, rimuove Armoury Crate. L'opzione è disattivata di base: il setup scarica lo
-  [strumento ufficiale di Asus](https://www.asus.com/support/faq/1041654/), ne verifica la firma e lo apre alla fine. Sei tu a
-  confermare nella sua finestra, poi il PC si riavvia: salva prima il lavoro. Lo strumento rimuove anche i componenti di
-  Asus per luci e ventole, che servono sui PC fissi con scheda madre Asus.
+<p>
+  <img src="images/setup-options-it.png" width="49%" alt="Setup: scelta dell'icona sul desktop e della rimozione di Armoury Crate">
+  <img src="images/setup-done-it.png" width="49%" alt="Setup: installazione completata, con l'opzione per avviare G-Helper">
+</p>
 
-Il setup non è firmato digitalmente, quindi SmartScreen può chiedere conferma (*Ulteriori informazioni → Esegui
-comunque*). La disinstallazione rimuove anche le attività pianificate di G-Helper, ma non le impostazioni in `%APPDATA%\GHelper`.
+### Cosa fa il setup
+
+- Chiude G-Helper, se è aperto.
+- Scarica da Microsoft e installa .NET Desktop Runtime, se manca.
+- Installa G-Helper in `C:\Program Files\GHelper` (la cartella si può cambiare), con il collegamento nel menu Start e il
+  disinstallatore.
+- **Facoltativo**: crea l'icona sul desktop.
+- **Facoltativo**: rimuove Armoury Crate, come spiegato sotto.
+
+La disinstallazione rimuove il programma e le sue attività pianificate, ma non le impostazioni in `%APPDATA%\GHelper`.
+
+### Rimuovere Armoury Crate
+
+L'opzione è disattivata di base. Se la scegli, il setup scarica lo
+[strumento ufficiale di Asus](https://www.asus.com/support/faq/1041654/), ne verifica la firma digitale e lo apre alla fine.
+Sei tu a confermare nella sua finestra, poi il PC si riavvia: salva prima il lavoro.
+
+> [!WARNING]
+> Lo strumento rimuove anche i componenti di Asus per luci e ventole, che servono sui PC fissi con scheda madre Asus.
 
 ## Aggiornamenti
 
