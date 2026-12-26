@@ -33,7 +33,7 @@ comunque*). La disinstallazione rimuove anche le attività pianificate di G-Help
   amministratore, perché la cartella è protetta di proposito: G-Helper registra un'attività che avvia il suo exe con i
   privilegi di sistema, quindi gli altri programmi non devono poterlo sostituire.
 - **Setup**: ogni 6 ore [`setup.yml`](workflows/setup.yml) controlla se l'originale ha una nuova release, verifica la firma
-  dell'exe, prova il setup e lo pubblica. La versione è quella dell'originale con `-itafork`, per esempio `0.291-itafork`.
+  dell'exe, prova il setup e lo pubblica. La versione è quella dell'originale con `-fork`, per esempio `0.291-fork`.
 
 ## Licenza
 

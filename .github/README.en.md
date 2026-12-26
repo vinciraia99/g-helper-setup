@@ -32,8 +32,8 @@ G-Helper's scheduled tasks, but not the settings in `%APPDATA%\GHelper`.
   because the folder is protected on purpose: G-Helper registers a task that runs its executable with system privileges, so
   other programs must not be able to replace it.
 - **Setup**: every 6 hours [`setup.yml`](workflows/setup.yml) checks whether the original has a new release, verifies the
-  executable's signature, tests the setup and publishes it. The version is the original's with `-itafork`, for example
-  `0.291-itafork`.
+  executable's signature, tests the setup and publishes it. The version is the original's with `-fork`, for example
+  `0.291-fork`.
 
 ## License
 

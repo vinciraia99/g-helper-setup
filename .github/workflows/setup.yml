@@ -36,7 +36,7 @@ jobs:
         run: |
           tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
           [[ "$tag" =~ ^v[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "::error::Tag inatteso: $tag"; exit 1; }
-          name="$tag-itafork"
+          name="$tag-fork"
           last=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name' |
             awk -v name="$name" '$0 == name && m < 1 { m = 1 } index($0, name ".") == 1 { n = substr($0, length(name) + 2) + 0; if (n > m) m = n } END { print m + 0 }')
           number=$((last + 1))
@@ -94,10 +94,24 @@ jobs:
           $setup = "dist\GHelper-$env:VERSION-Setup.exe"
           $folder = "$env:ProgramFiles\GHelper"
           $runtime = "$env:ProgramFiles\dotnet\shared\Microsoft.WindowsDesktop.App\$env:DOTNET.*"
-          Write-Host ".NET prima: $((Get-Item $runtime -ErrorAction SilentlyContinue).Name)"
+          # Il runner ha gia' .NET: va tolto per provare che il setup lo scarichi e lo installi.
+          $keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+          Get-ItemProperty $keys -ErrorAction SilentlyContinue |
+            Where-Object { $_.DisplayName -like "Microsoft Windows Desktop Runtime - $env:DOTNET.*(x64)*" -and $_.PSChildName -like '{*}' -and -not $_.BundleCachePath } | ForEach-Object {
+              Write-Host "Rimuovo $($_.DisplayName) $($_.PSChildName)"
+              # Visual Studio risulta dipendere da questo pacchetto: senza IGNOREDEPENDENCIES la rimozione viene rifiutata.
+              $remove = Start-Process msiexec.exe -ArgumentList '/x', $_.PSChildName, '/qn', '/norestart', 'IGNOREDEPENDENCIES=ALL' -Wait -PassThru
+              if ($remove.ExitCode -notin 0, 3010) { throw "Rimozione di .NET non riuscita: $($remove.ExitCode)" }
+            }
+          Get-Item $runtime -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
+          if (Test-Path $runtime) { throw '.NET non rimosso, prova non valida.' }
           $install = Start-Process $setup -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', "/LOG=$env:RUNNER_TEMP\setup.log" -Wait -PassThru
           if ($install.ExitCode -ne 0) { Get-Content "$env:RUNNER_TEMP\setup.log"; throw "Codice $($install.ExitCode)." }
-          if (-not (Test-Path $runtime)) { Get-Content "$env:RUNNER_TEMP\setup.log"; throw '.NET Desktop Runtime non installato.' }
+          if (-not (Test-Path $runtime)) {
+            Get-Content "$env:RUNNER_TEMP\setup.log"
+            Get-Item "$env:TEMP\Microsoft_Windows_Desktop_Runtime*.log" | Where-Object Name -notlike '*.msi.log' | Get-Content
+            throw '.NET Desktop Runtime non installato.'
+          }
           Write-Host ".NET dopo: $((Get-Item $runtime).Name)"
           if ((Get-AuthenticodeSignature "$folder\GHelper.exe").Status -ne 'Valid') { throw 'Exe installato senza firma valida.' }
           # Attivita' come quelle di G-Helper: la disinstallazione toglie solo quella che avvia la copia installata.
@@ -125,6 +139,7 @@ jobs:
           if-no-files-found: error
 
   release:
+    if: github.ref == 'refs/heads/main'
     needs: [check, build]
     runs-on: ubuntu-latest
     permissions:

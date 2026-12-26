@@ -1,5 +1,5 @@
-; Setup di G-Helper (Inno Setup 6). Installa l'exe originale firmato, che la pipeline scarica in dist\GHelper.exe:
-;   ISCC /DAppVersion=0.291-itafork /DFileVersion=0.291.0.1 /DDotNetMajor=10 installer\GHelper.iss
+﻿; Setup di G-Helper (Inno Setup 6). Installa l'exe originale firmato, che la pipeline scarica in dist\GHelper.exe:
+;   ISCC /DAppVersion=0.291-fork /DFileVersion=0.291.0.1 /DDotNetMajor=10 installer\GHelper.iss
 #if !defined(AppVersion) || !defined(FileVersion) || !defined(DotNetMajor)
   #error Passa /DAppVersion, /DFileVersion e /DDotNetMajor
 #endif
@@ -99,7 +99,9 @@ begin
     if not Exec(ExpandConstant('{tmp}\windowsdesktop-runtime.exe'), '/install /quiet /norestart', '', SW_HIDE, ewWaitUntilTerminated, Code) then
       Error := SysErrorMessage(Code)
     else if (Code <> 0) and (Code <> 3010) and (Code <> 1641) then
-      Error := 'Exit code ' + IntToStr(Code);
+      Error := 'Exit code ' + IntToStr(Code)
+    else if DotNetMissing then
+      Error := 'Microsoft.WindowsDesktop.App {#DotNetMajor}';
   except
     Error := GetExceptionMessage;
   end;
