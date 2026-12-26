@@ -1,6 +1,6 @@
 # Crea il setup di G-Helper con l'exe originale firmato dell'ultima release di seerge/g-helper.
 # - Ogni 6 ore: pubblica una release se l'originale ne ha una nuova.
-# - Push che cambia il setup, o avvio manuale: ripubblica il setup per la stessa versione, con .2, .3 e cosi' via.
+# - Push che cambia il setup, o avvio manuale: rifa' il setup e lo sostituisce nella release esistente, con lo stesso numero.
 name: Setup
 
 on:
@@ -27,7 +27,6 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.version.outputs.tag }}
-      number: ${{ steps.version.outputs.number }}
       version: ${{ steps.version.outputs.version }}
       build: ${{ steps.version.outputs.build }}
     steps:
@@ -36,16 +35,12 @@ jobs:
         run: |
           tag=$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)
           [[ "$tag" =~ ^v[0-9]+(\.[0-9]+){1,2}$ ]] || { echo "::error::Tag inatteso: $tag"; exit 1; }
-          name="$tag-fork"
-          last=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name' |
-            awk -v name="$name" '$0 == name && m < 1 { m = 1 } index($0, name ".") == 1 { n = substr($0, length(name) + 2) + 0; if (n > m) m = n } END { print m + 0 }')
-          number=$((last + 1))
-          version="${name#v}"
-          if [ "$number" -gt 1 ]; then version="$version.$number"; fi
+          version="${tag#v}-fork"
+          exists=$(gh api --paginate "repos/$GH_REPO/releases" --jq '.[].tag_name' | awk -v name="v$version" '$0 == name { f = 1 } END { print f + 0 }')
           build=true
-          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$last" -gt 0 ]; then build=false; fi
-          echo "Originale $tag, release gia' pubblicate per questa versione: $last, da creare: $build"
-          { echo "tag=$tag"; echo "number=$number"; echo "version=$version"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$exists" = 1 ]; then build=false; fi
+          echo "Originale $tag, v$version gia' pubblicata: $exists, setup da creare: $build"
+          { echo "tag=$tag"; echo "version=$version"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
 
   build:
     needs: check
@@ -54,7 +49,6 @@ jobs:
     timeout-minutes: 30
     env:
       TAG: ${{ needs.check.outputs.tag }}
-      NUMBER: ${{ needs.check.outputs.number }}
       VERSION: ${{ needs.check.outputs.version }}
     steps:
       - uses: actions/checkout@v7
@@ -84,7 +78,7 @@ jobs:
           }
           $iscc = (Get-Item "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe" | Select-Object -First 1).FullName
           $parts = @($env:TAG.TrimStart('v').Split('.')) + '0', '0'
-          & $iscc /Qp "/DAppVersion=$env:VERSION" "/DFileVersion=$($parts[0]).$($parts[1]).$($parts[2]).$env:NUMBER" "/DDotNetMajor=$dotnet" installer\GHelper.iss
+          & $iscc /Qp "/DAppVersion=$env:VERSION" "/DFileVersion=$($parts[0]).$($parts[1]).$($parts[2]).$env:GITHUB_RUN_NUMBER" "/DDotNetMajor=$dotnet" installer\GHelper.iss
           if ($LASTEXITCODE -ne 0) { throw 'Creazione del setup non riuscita.' }
           "DOTNET=$dotnet" >> $env:GITHUB_ENV
 
@@ -179,7 +173,13 @@ jobs:
 
           Il setup non è firmato digitalmente, quindi SmartScreen può chiedere conferma. Codice sorgente (GPL-3.0): [$TAG](https://github.com/$UPSTREAM/tree/$TAG).
           NOTE
-          gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --latest --title "G-Helper $VERSION" --notes-file note.md
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/v$VERSION" -f sha="$GITHUB_SHA" -F force=true --silent
+            gh release upload "v$VERSION" dist/* --clobber
+            gh release edit "v$VERSION" --latest --title "G-Helper $VERSION" --notes-file note.md
+          else
+            gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --latest --title "G-Helper $VERSION" --notes-file note.md
+          fi
 
       # Il setup non dipende da questo codice: se l'unione non riesce basta "Sync fork" a mano.
       - name: Allinea il codice all'originale
