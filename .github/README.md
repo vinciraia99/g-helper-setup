@@ -54,6 +54,8 @@ Sei tu a confermare nella sua finestra, poi il PC si riavvia: salva prima il lav
   privilegi di sistema, quindi gli altri programmi non devono poterlo sostituire.
 - **Setup**: ogni 6 ore [`setup.yml`](workflows/setup.yml) controlla se l'originale ha una nuova release, verifica la firma
   dell'exe, prova il setup e lo pubblica. La versione è quella dell'originale con `-fork`, per esempio `0.291-fork`.
+- **Antivirus**: prima di ogni release il setup e l'exe originale passano da Microsoft Defender e da VirusTotal; l'esito è
+  nelle note della release. Riduce i rischi, ma non garantisce che un file sia sicuro.
 
 ## Licenza
 

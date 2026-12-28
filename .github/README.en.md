@@ -53,6 +53,8 @@ You confirm in its window, then the PC restarts: save your work first.
 - **Setup**: every 6 hours [`setup.yml`](workflows/setup.yml) checks whether the original has a new release, verifies the
   executable's signature, tests the setup and publishes it. The version is the original's with `-fork`, for example
   `0.291-fork`.
+- **Antivirus**: before every release the setup and the original executable go through Microsoft Defender and VirusTotal;
+  the result is in the release notes. This lowers the risk but does not guarantee that a file is safe.
 
 ## License
 

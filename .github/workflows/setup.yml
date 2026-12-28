@@ -1,6 +1,8 @@
 # Crea il setup di G-Helper con l'exe originale firmato dell'ultima release di seerge/g-helper.
 # - Ogni 6 ore: pubblica una release se l'originale ne ha una nuova.
 # - Push che cambia il setup, o avvio manuale: rifa' il setup e lo sostituisce nella release esistente, con lo stesso numero.
+# Prima della release il setup e l'exe originale passano da Microsoft Defender e, se c'e' il secret VT_API_KEY, da VirusTotal
+# (installer/virustotal.py): se non superano il controllo la release non esce.
 name: Setup
 
 on:
@@ -82,6 +84,24 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Creazione del setup non riuscita.' }
           "DOTNET=$dotnet" >> $env:GITHUB_ENV
 
+      - name: Controlla con Microsoft Defender
+        shell: pwsh
+        run: |
+          $tool = Get-Item "$env:ProgramData\Microsoft\Windows Defender\Platform\*\MpCmdRun.exe", "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -ErrorAction SilentlyContinue |
+            Sort-Object { $_.VersionInfo.FileVersionRaw } | Select-Object -Last 1
+          if (-not $tool) { throw 'Microsoft Defender non trovato.' }
+          & $tool.FullName -SignatureUpdate
+          if ($LASTEXITCODE -ne 0) { Write-Host '::warning::Firme di Defender non aggiornate.' }
+          # Il file di prova EICAR, innocuo: se Defender non lo riconosce, il controllo non vale nulla.
+          $folder = New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\eicar"
+          [IO.File]::WriteAllText("$folder\prova.com", 'X5O!P%@AP[4\PZX54(P^)7CC)7}$' + 'EICAR-STANDARD-' + 'ANTIVIRUS-TEST-FILE!$H+H*')
+          & $tool.FullName -Scan -ScanType 3 -File "$folder" -DisableRemediation
+          if ($LASTEXITCODE -ne 2) { throw "Defender non funziona: codice $LASTEXITCODE sul file di prova." }
+          Remove-Item $folder -Recurse -Force -ErrorAction SilentlyContinue
+          & $tool.FullName -Scan -ScanType 3 -File "$env:GITHUB_WORKSPACE\dist" -DisableRemediation
+          if ($LASTEXITCODE -ne 0) { throw "Defender segnala i file (codice $LASTEXITCODE)." }
+          Write-Host 'Defender: nessuna segnalazione.'
+
       - name: Prova il setup
         shell: pwsh
         run: |
@@ -148,9 +168,47 @@ jobs:
             dist/SHA256SUMS.txt
           if-no-files-found: error
 
+      # Solo per la scansione: nella release va soltanto il setup.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: originale
+          path: dist/GHelper.exe
+          if-no-files-found: error
+
+  scansione:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Controlla con VirusTotal
+        env:
+          VT_API_KEY: ${{ secrets.VT_API_KEY }}
+        run: |
+          python3 -m unittest discover -s installer
+          if [ -z "$VT_API_KEY" ]; then
+            echo '::warning::Manca il secret VT_API_KEY: controllo fatto solo con Microsoft Defender.'
+            echo 'Controllati con Microsoft Defender: nessuna segnalazione.' > scansione.md
+          else
+            python3 installer/virustotal.py scansione.md dist/*.exe
+            printf '\nGHelper.exe è il file originale contenuto nel setup. Controllati anche con Microsoft Defender: nessuna segnalazione.\n' >> scansione.md
+          fi
+          cat scansione.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: scansione
+          path: scansione.md
+
   release:
     if: github.ref == 'refs/heads/main'
-    needs: [check, build]
+    needs: [check, build, scansione]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -163,6 +221,10 @@ jobs:
           name: setup
           path: dist
 
+      - uses: actions/download-artifact@v8
+        with:
+          name: scansione
+
       - name: Pubblica la release
         run: |
           cat > note.md <<NOTE
@@ -172,7 +234,11 @@ jobs:
           - SHA256SUMS.txt: checksum del setup.
 
           Il setup non è firmato digitalmente, quindi SmartScreen può chiedere conferma. Codice sorgente (GPL-3.0): [$TAG](https://github.com/$UPSTREAM/tree/$TAG).
+
+          ## Controllo antivirus
+
           NOTE
+          cat scansione.md >> note.md
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             gh api -X PATCH "repos/$GH_REPO/git/refs/tags/v$VERSION" -f sha="$GITHUB_SHA" -F force=true --silent
             gh release upload "v$VERSION" dist/* --clobber
@@ -189,7 +255,7 @@ jobs:
 
   report:
     if: failure() && github.ref == 'refs/heads/main'
-    needs: [check, build, release]
+    needs: [check, build, scansione, release]
     runs-on: ubuntu-latest
     permissions:
       issues: write
