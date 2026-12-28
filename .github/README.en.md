@@ -1,7 +1,7 @@
 # G-Helper Setup
 
 [![Setup](https://github.com/vinciraia99/g-helper-setup/actions/workflows/setup.yml/badge.svg)](https://github.com/vinciraia99/g-helper-setup/actions/workflows/setup.yml)
-[![Antivirus: result for the latest release](https://img.shields.io/endpoint?url=https%3A%2F%2Fgithub.com%2Fvinciraia99%2Fg-helper-setup%2Freleases%2Flatest%2Fdownload%2Fantivirus.json)](https://github.com/vinciraia99/g-helper-setup/releases/latest)
+[![Antivirus: result for the latest release](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fvinciraia99%2Fg-helper-setup%2Fbadge%2Fantivirus.json)](https://github.com/vinciraia99/g-helper-setup/releases/latest)
 
 [Italiano](README.md) · English
 

@@ -242,14 +242,22 @@ jobs:
 
           NOTE
           cat scansione.md >> note.md
-          mv antivirus.json dist/  # Lo legge il badge dei README.
           if gh release view "v$VERSION" >/dev/null 2>&1; then
-            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/v$VERSION" -f sha="$GITHUB_SHA" -F force=true --silent
+            gh api -X PATCH "repos/$GH_REPO/git/refs/tags/v$VERSION" -f sha="$GITHUB_SHA" -F force=true --silent ||
+              echo "::warning::Tag non spostato: main e' andato avanti durante la pubblicazione."
             gh release upload "v$VERSION" dist/* --clobber
             gh release edit "v$VERSION" --latest --title "G-Helper $VERSION" --notes-file note.md
           else
             gh release create "v$VERSION" dist/* --target "$GITHUB_SHA" --latest --title "G-Helper $VERSION" --notes-file note.md
           fi
+
+      # shields.io non legge i file delle release: il badge dei README prende l'esito dal ramo "badge".
+      - name: Aggiorna il badge
+        run: |
+          old=$(gh api "repos/$GH_REPO/contents/antivirus.json?ref=badge" --jq .sha || true)
+          gh api -X PUT "repos/$GH_REPO/contents/antivirus.json" -f branch=badge -f message="Esito di v$VERSION" \
+            -f content="$(base64 -w0 antivirus.json)" ${old:+-f sha="$old"} --silent ||
+            echo '::warning::Badge non aggiornato.'
 
       # Il setup non dipende da questo codice: se l'unione non riesce basta "Sync fork" a mano.
       - name: Allinea il codice all'originale
