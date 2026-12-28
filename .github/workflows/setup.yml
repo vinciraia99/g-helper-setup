@@ -195,8 +195,9 @@ jobs:
           if [ -z "$VT_API_KEY" ]; then
             echo '::warning::Manca il secret VT_API_KEY: controllo fatto solo con Microsoft Defender.'
             echo 'Controllati con Microsoft Defender: nessuna segnalazione.' > scansione.md
+            echo '{"schemaVersion":1,"label":"antivirus","message":"OK · Microsoft Defender","color":"brightgreen"}' > antivirus.json
           else
-            python3 installer/virustotal.py scansione.md dist/*.exe
+            python3 installer/virustotal.py scansione.md antivirus.json dist/*.exe
             printf '\nGHelper.exe è il file originale contenuto nel setup. Controllati anche con Microsoft Defender: nessuna segnalazione.\n' >> scansione.md
           fi
           cat scansione.md >> "$GITHUB_STEP_SUMMARY"
@@ -204,7 +205,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: scansione
-          path: scansione.md
+          path: |
+            scansione.md
+            antivirus.json
 
   release:
     if: github.ref == 'refs/heads/main'
@@ -239,6 +242,7 @@ jobs:
 
           NOTE
           cat scansione.md >> note.md
+          mv antivirus.json dist/  # Lo legge il badge dei README.
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             gh api -X PATCH "repos/$GH_REPO/git/refs/tags/v$VERSION" -f sha="$GITHUB_SHA" -F force=true --silent
             gh release upload "v$VERSION" dist/* --clobber

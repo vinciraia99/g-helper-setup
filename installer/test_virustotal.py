@@ -1,4 +1,6 @@
 """Prove di virustotal.py, senza rete: python -m unittest discover -s installer"""
+import json
+import os
 import tempfile
 import unittest
 from unittest import mock
@@ -27,13 +29,24 @@ class VirusTotal(unittest.TestCase):
         self.assertFalse(virustotal.verdict(self.results('Microsoft'))[0])
         self.assertFalse(virustotal.verdict(self.results(engines=5))[0])
 
+    def test_badge_con_il_file_piu_segnalato(self):
+        answers = [self.results(), self.results('Minore', 'Altro')]
+        with tempfile.TemporaryDirectory() as folder, \
+             mock.patch.object(virustotal, 'send', return_value=('abc', 'id')), \
+             mock.patch.object(virustotal, 'results_of', side_effect=answers), \
+             mock.patch('sys.argv', ['virustotal.py', f'{folder}/esito.md', f'{folder}/badge.json', 'a.exe', 'b.exe']):
+            virustotal.main()
+            with open(f'{folder}/badge.json', encoding='utf-8') as file:
+                self.assertEqual(json.load(file)['message'], 'OK · VirusTotal max 2/62')
+
     def test_un_file_segnalato_ferma_tutto(self):
         with tempfile.TemporaryDirectory() as folder, \
              mock.patch.object(virustotal, 'send', return_value=('abc', 'id')), \
              mock.patch.object(virustotal, 'results_of', return_value=self.results('Kaspersky')), \
-             mock.patch('sys.argv', ['virustotal.py', f'{folder}/esito.md', 'setup.exe']):
+             mock.patch('sys.argv', ['virustotal.py', f'{folder}/esito.md', f'{folder}/badge.json', 'setup.exe']):
             with self.assertRaises(SystemExit):
                 virustotal.main()
+            self.assertFalse(os.path.exists(f'{folder}/badge.json'))
             with open(f'{folder}/esito.md', encoding='utf-8') as file:
                 self.assertIn('Kaspersky', file.read())
 

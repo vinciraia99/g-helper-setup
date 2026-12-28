@@ -1,10 +1,10 @@
-"""Controlla dei file con VirusTotal e scrive l'esito in Markdown. Esce con un errore se uno non passa.
+"""Controlla dei file con VirusTotal e scrive l'esito in Markdown e, per il badge dei README, in JSON. Esce con un errore se uno non passa.
 
 Un file non passa se uno degli antivirus principali (MAIN) riconosce una minaccia precisa o se le segnalazioni sono piu' di
 TOLERATED. I sospetti statistici (HEURISTIC) contano solo nel totale: gli exe nuovi e non firmati ne ricevono spesso.
 Nell'esito compaiono comunque tutte le segnalazioni.
 
-Uso: VT_API_KEY=... python installer/virustotal.py esito.md file...
+Uso: VT_API_KEY=... python installer/virustotal.py esito.md badge.json file...
 """
 import hashlib
 import json
@@ -78,16 +78,23 @@ def verdict(results):
     return engines >= MIN_ENGINES and len(flagged) <= TOLERATED and not precise, flagged, engines
 
 
+def badge(worst):
+    """Il formato di https://shields.io/badges/endpoint-badge; worst e' (segnalazioni, motori) del file che ne ha di piu'."""
+    return {'schemaVersion': 1, 'label': 'antivirus', 'message': f'OK · VirusTotal max {worst[0]}/{worst[1]}', 'color': 'brightgreen'}
+
+
 def main():
-    report, *paths = sys.argv[1:]
+    report, badge_path, *paths = sys.argv[1:]
     if not paths:
         sys.exit('Nessun file da controllare.')
+    worst = (0, 0)
     rows, failed = ['| File | VirusTotal | Segnalazioni |', '| --- | --- | --- |'], []
     sent = [(path, *send(path)) for path in paths]
     for path, digest, analysis in sent:
         passed, flagged, engines = verdict(results_of(path, analysis))
         name = os.path.basename(path)
         rows.append(f"| {name} | [{len(flagged)}/{engines}](https://www.virustotal.com/gui/file/{digest}) | {', '.join(f'{engine} (`{threat}`)' for engine, threat in flagged.items()) or 'nessuna'} |")
+        worst = max(worst, (len(flagged), engines))
         if not passed:
             failed.append(name)
     text = '\n'.join(rows) + '\n'
@@ -96,6 +103,8 @@ def main():
     print(text)
     if failed:
         sys.exit('Non superano il controllo: ' + ', '.join(failed))
+    with open(badge_path, 'w', encoding='utf-8') as file:
+        json.dump(badge(worst), file, ensure_ascii=False)
 
 
 if __name__ == '__main__':

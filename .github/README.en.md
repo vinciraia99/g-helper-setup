@@ -1,6 +1,7 @@
 # G-Helper Setup
 
 [![Setup](https://github.com/vinciraia99/g-helper-setup/actions/workflows/setup.yml/badge.svg)](https://github.com/vinciraia99/g-helper-setup/actions/workflows/setup.yml)
+[![Antivirus: result for the latest release](https://img.shields.io/endpoint?url=https%3A%2F%2Fgithub.com%2Fvinciraia99%2Fg-helper-setup%2Freleases%2Flatest%2Fdownload%2Fantivirus.json)](https://github.com/vinciraia99/g-helper-setup/releases/latest)
 
 [Italiano](README.md) · English
 
@@ -15,6 +16,12 @@ G-Helper is a lightweight Armoury Crate alternative for Asus laptops: performanc
 limit and backlight. The full guide is in the [original documentation](../docs/README.md).
 
 ## Installation
+
+> [!NOTE]
+> **Antivirus check:** every new release is scanned with Microsoft Defender and VirusTotal **before** it is published, and does
+> not come out if it fails. The badge shows the latest release's result and the most detections on one file: a few
+> statistical suspicions are common on unsigned executables. Full results are in the
+> [release](https://github.com/vinciraia99/g-helper-setup/releases/latest) notes. No antivirus can guarantee that a file is safe.
 
 Download `GHelper-<version>-Setup.exe` from the
 [Releases](https://github.com/vinciraia99/g-helper-setup/releases/latest) page and run it. The setup is available in
